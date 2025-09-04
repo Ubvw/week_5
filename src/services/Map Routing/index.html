@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSRM Routing Demo</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+    }
+
+    .app-container {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 350px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 2px 0 20px rgba(0, 0, 0, 0.1);
+    }
+
+    .sidebar-header {
+      padding: 25px;
+      border-bottom: 1px solid #e1e5e9;
+      background: linear-gradient(135deg, #35363a 0%, #161516 100%);
+      color: white;
+    }
+
+    .sidebar-header h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .sidebar-header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .sidebar-content {
+      flex: 1;
+      padding: 25px;
+      overflow-y: auto;
+    }
+
+    /* Control Groups */
+    .control-group {
+      margin-bottom: 25px;
+    }
+
+    .control-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: #2c3e50;
+      font-size: 14px;
+    }
+
+    .select-wrapper {
+      position: relative;
+      margin-bottom: 15px;
+    }
+
+    .select-wrapper select {
+      width: 100%;
+      padding: 12px 15px;
+      border: 2px solid #e1e5e9;
+      border-radius: 8px;
+      font-size: 14px;
+      background: white;
+      transition: all 0.3s ease;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    .select-wrapper select:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .select-wrapper::after {
+      content: '▼';
+      position: absolute;
+      right: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: #667eea;
+      font-size: 12px;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #35363a 0%, #161516 100%);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-secondary {
+      background: #f8f9fa;
+      color: #495057;
+      border: 2px solid #e1e5e9;
+    }
+
+    .btn-secondary:hover {
+      background: #e9ecef;
+      border-color: #adb5bd;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: #c82333;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* About Section */
+    .about-section {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .about-section h3 {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #2c3e50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .about-section ul {
+      font-size: 13px;
+      color: #444;
+      line-height: 1.4;
+      margin: 0;
+      padding-left: 20px;
+    }
+
+    .about-section li {
+      margin-bottom: 8px;
+    }
+
+    /* Route Info */
+    .route-info {
+      background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      display: none;
+      border: 1px solid #90caf9;
+    }
+
+    .route-info h3 {
+      font-size: 16px;
+      margin-bottom: 15px;
+      color: #1976d2;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .route-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .route-stat {
+      background: white;
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid #e1e5e9;
+    }
+
+    .route-stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: #2c3e50;
+    }
+
+    .route-stat-label {
+      font-size: 12px;
+      color: #6c757d;
+      margin-top: 4px;
+    }
+
+    /* Main Map Area */
+    .map-container {
+      flex: 1;
+      position: relative;
+      background: #f8f9fa;
+    }
+
+    #map {
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Loading Animation */
+    .loading {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #f3f3f3;
+      border-top: 2px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .app-container {
+        flex-direction: column;
+      }
+      
+      .sidebar {
+        width: 100%;
+        height: auto;
+        max-height: 50vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <h1><i class="fas fa-route"></i> OSRM Router</h1>
+      </div>
+      
+      <div class="sidebar-content">
+        <!-- Service Selection -->
+        <div class="control-group">
+          <label><i class="fas fa-cog"></i> Routing Service</label>
+          <div class="select-wrapper">
+            <select id="service">
+              <option value="route">Route (Point-to-Point)</option>
+              <option value="trip">Trip (TSP Optimization)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="control-group">
+          <button id="calculate" class="btn btn-primary">
+            <i class="fas fa-calculator"></i> Calculate Route
+          </button>
+          <button id="add-test-waypoints" class="btn btn-secondary">
+            <i class="fas fa-map-marker-alt"></i> Add Test Points
+          </button>
+          <button id="clear-waypoints" class="btn btn-danger">
+            <i class="fas fa-trash"></i> Clear All
+          </button>
+        </div>
+
+        <!-- About This Service -->
+        <div class="about-section">
+          <h3><i class="fas fa-info-circle"></i> About This Service</h3>
+          <ul>
+            <li>Click on the map to add waypoints. Points will snap to the nearest road node.</li>
+            <li>Route (Point-to-Point) only supports 2 waypoints. Use Trip (TSP) for multi-point optimization.</li>
+            <li>Waypoints outside the map coverage area will be rejected.</li>
+            <li>Drag markers to move them. They will snap to the nearest road node.</li>
+            <li>Click a marker to remove it.</li>
+            <li>Click "Clear All" to remove all waypoints and routes.</li>
+            <li>This project is for driving mode only and uses North Korea OSM data.</li>
+          </ul>
+        </div>
+
+        <!-- Route Information -->
+        <div class="route-info" id="route-info">
+          <h3><i class="fas fa-info-circle"></i> Route Details</h3>
+          <div class="route-details" id="route-details"></div>
+          <div id="about-info"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Map Area -->
+    <div class="map-container">
+      <div id="map"></div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

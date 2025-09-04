@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Analytics - Smart Systems Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="shared/nav.css">
+    <style>
+        /* Week 2 specific styles */
+        .dashboard-content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .controls-panel {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid #e1e5e9;
+        }
+
+        .controls-grid {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+
+        .driver-select {
+            padding: 0.75rem 1rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .driver-select:focus {
+            outline: none;
+            border-color: #495057;
+            box-shadow: 0 0 0 3px rgba(73, 80, 87, 0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(73, 80, 87, 0.3);
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .status-indicator {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .status-connected {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-disconnected {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid #e1e5e9;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: #718096;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-trend {
+            font-size: 0.75rem;
+            color: #6c757d;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid #e1e5e9;
+        }
+
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-canvas {
+            height: 300px;
+            width: 100%;
+        }
+
+        .events-table {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid #e1e5e9;
+        }
+
+        .table-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        th {
+            font-weight: 600;
+            color: #2d3748;
+            background: #f8f9fa;
+        }
+
+        .event-type {
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .event-overspeed {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .event-brake {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .event-accel {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .event-idle {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls-grid {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-toggle" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>Smart Systems</h1>
+                <p>Unified Dashboard</p>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="week1.html" class="nav-link" id="nav-week1">
+                        <i class="fas fa-route nav-icon"></i>
+                        <span class="nav-text">OSRM Routing</span>
+                        <div class="service-status status-offline" id="status-week1"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week2.html" class="nav-link" id="nav-week2">
+                        <i class="fas fa-car nav-icon"></i>
+                        <span class="nav-text">Driver Analytics</span>
+                        <div class="service-status status-offline" id="status-week2"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week3.html" class="nav-link" id="nav-week3">
+                        <i class="fas fa-water nav-icon"></i>
+                        <span class="nav-text">Flood Route Optimizer</span>
+                        <div class="service-status status-offline" id="status-week3"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week4.html" class="nav-link" id="nav-week4">
+                        <i class="fas fa-warehouse nav-icon"></i>
+                        <span class="nav-text">Warehouse Dashboard</span>
+                        <div class="service-status status-offline" id="status-week4"></div>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="module-content">
+                <div class="module-header">
+                    <i class="fas fa-car module-icon"></i>
+                    <h1>Driver Analytics</h1>
+                </div>
+                
+                <p style="color: #718096; margin-bottom: 2rem;">
+                    Real-time monitoring of driver behavior and safety events using GPS telemetry data.
+                </p>
+
+                <div class="dashboard-content">
+                    <!-- Controls -->
+                    <div class="controls-panel">
+                        <div class="controls-grid">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <span style="font-weight: 600; color: #2d3748;">Driver:</span>
+                                <select id="driverSelect" class="driver-select" onchange="onDriverChange()">
+                                    <option value="">Loading drivers...</option>
+                                </select>
+                            </div>
+                            <button id="startBtn" class="btn btn-primary">
+                                <i class="fas fa-play"></i> Start Simulation
+                            </button>
+                            <button id="stopBtn" class="btn btn-danger" disabled>
+                                <i class="fas fa-stop"></i> Stop Simulation
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Status -->
+                    <div id="status" class="status-indicator status-disconnected">
+                        🔴 WebSocket: Disconnected
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-value" id="totalEvents">0</div>
+                            <div class="stat-label">Total Events</div>
+                            <div class="stat-trend" id="totalEventsTrend">No change</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="avgSpeed">0</div>
+                            <div class="stat-label">Avg Speed (km/h)</div>
+                            <div class="stat-trend" id="avgSpeedTrend">No change</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="maxSpeed">0</div>
+                            <div class="stat-label">Max Speed (km/h)</div>
+                            <div class="stat-trend" id="maxSpeedTrend">No change</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" id="activeDrivers">0</div>
+                            <div class="stat-label">Active Drivers</div>
+                            <div class="stat-trend" id="activeDriversTrend">No change</div>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="charts-grid">
+                        <div class="chart-container">
+                            <h3 class="chart-title">
+                                <i class="fas fa-chart-line"></i> Speed Over Time
+                            </h3>
+                            <div class="chart-canvas">
+                                <canvas id="speedChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <h3 class="chart-title">
+                                <i class="fas fa-chart-pie"></i> Event Distribution
+                            </h3>
+                            <div class="chart-canvas">
+                                <canvas id="eventChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Events Table -->
+                    <div class="events-table">
+                        <h3 class="table-title">
+                            <i class="fas fa-list"></i> Recent Events
+                        </h3>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Driver</th>
+                                    <th>Event Type</th>
+                                    <th>Details</th>
+                                    <th>Risk Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="eventsTableBody">
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: #718096;">No events yet</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="shared/nav.js"></script>
+    <script>
+        // Driver Analytics specific JavaScript
+        let ws = null;
+        let speedChart = null;
+        let eventChart = null;
+        let currentDriver = null;
+        let speedData = [];
+        let eventData = {};
+
+        // Initialize charts
+        function initCharts() {
+            // Speed Chart
+            const speedCtx = document.getElementById('speedChart').getContext('2d');
+            speedChart = new Chart(speedCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Speed (km/h)',
+                        data: [],
+                        borderColor: '#495057',
+                        backgroundColor: 'rgba(73, 80, 87, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Event Chart
+            const eventCtx = document.getElementById('eventChart').getContext('2d');
+            eventChart = new Chart(eventCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Overspeeding', 'Harsh Braking', 'Sudden Acceleration', 'Idling'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: ['#ffc107', '#dc3545', '#17a2b8', '#28a745']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // WebSocket connection
+        function connectWebSocket() {
+            ws = new WebSocket('ws://localhost:8002/ws');
+            
+            ws.onopen = function() {
+                document.getElementById('status').className = 'status-indicator status-connected';
+                document.getElementById('status').innerHTML = '🟢 WebSocket: Connected';
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                updateDashboard(data);
+            };
+            
+            ws.onclose = function() {
+                document.getElementById('status').className = 'status-indicator status-disconnected';
+                document.getElementById('status').innerHTML = '🔴 WebSocket: Disconnected';
+            };
+        }
+
+        // Update dashboard with new data
+        function updateDashboard(data) {
+            // Update stats
+            if (data.total_events !== undefined) {
+                document.getElementById('totalEvents').textContent = data.total_events;
+            }
+            if (data.avg_speed !== undefined) {
+                document.getElementById('avgSpeed').textContent = Math.round(data.avg_speed);
+            }
+            if (data.max_speed !== undefined) {
+                document.getElementById('maxSpeed').textContent = Math.round(data.max_speed);
+            }
+            if (data.active_drivers !== undefined) {
+                document.getElementById('activeDrivers').textContent = data.active_drivers;
+            }
+
+            // Update speed chart
+            if (data.speed_data) {
+                speedData.push(data.speed_data);
+                if (speedData.length > 50) speedData.shift();
+                
+                speedChart.data.labels = speedData.map((_, i) => i);
+                speedChart.data.datasets[0].data = speedData;
+                speedChart.update();
+            }
+
+            // Update event chart
+            if (data.event_counts) {
+                eventChart.data.datasets[0].data = [
+                    data.event_counts.overspeeding || 0,
+                    data.event_counts.harsh_braking || 0,
+                    data.event_counts.sudden_acceleration || 0,
+                    data.event_counts.idling || 0
+                ];
+                eventChart.update();
+            }
+
+            // Update events table
+            if (data.recent_events) {
+                updateEventsTable(data.recent_events);
+            }
+        }
+
+        // Update events table
+        function updateEventsTable(events) {
+            const tbody = document.getElementById('eventsTableBody');
+            tbody.innerHTML = '';
+            
+            events.forEach(event => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${new Date(event.timestamp).toLocaleTimeString()}</td>
+                    <td>${event.driver_id}</td>
+                    <td><span class="event-type event-${event.event_type.toLowerCase()}">${event.event_type}</span></td>
+                    <td>${event.details}</td>
+                    <td>${event.risk_score}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Load drivers
+        async function loadDrivers() {
+            try {
+                const response = await fetch('http://localhost:8002/api/drivers');
+                const drivers = await response.json();
+                
+                const select = document.getElementById('driverSelect');
+                select.innerHTML = '<option value="">Select a driver...</option>';
+                
+                drivers.forEach(driver => {
+                    const option = document.createElement('option');
+                    option.value = driver.id;
+                    option.textContent = `Driver ${driver.id} (Score: ${driver.risk_score})`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Failed to load drivers:', error);
+            }
+        }
+
+        // Driver change handler
+        function onDriverChange() {
+            currentDriver = document.getElementById('driverSelect').value;
+            if (currentDriver && ws) {
+                ws.send(JSON.stringify({ action: 'select_driver', driver_id: currentDriver }));
+            }
+        }
+
+        // Start simulation
+        async function startSimulation() {
+            try {
+                await fetch('http://localhost:8002/api/start_simulation', { method: 'POST' });
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+            } catch (error) {
+                console.error('Failed to start simulation:', error);
+            }
+        }
+
+        // Stop simulation
+        async function stopSimulation() {
+            try {
+                await fetch('http://localhost:8002/api/stop_simulation', { method: 'POST' });
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+            } catch (error) {
+                console.error('Failed to stop simulation:', error);
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initCharts();
+            loadDrivers();
+            connectWebSocket();
+            
+            // Event listeners
+            document.getElementById('startBtn').addEventListener('click', startSimulation);
+            document.getElementById('stopBtn').addEventListener('click', stopSimulation);
+        });
+    </script>
+</body>
+</html>

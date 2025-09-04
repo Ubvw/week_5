@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flood Route Optimizer - Smart Systems Dashboard</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="shared/nav.css">
+    <style>
+        /* Week 3 specific styles */
+        .map-container {
+            background: #f8f9fa;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            height: 70vh;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            border-radius: 20px;
+        }
+
+        .controls-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+            font-size: 0.875rem;
+        }
+
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .input-field {
+            padding: 0.75rem 1rem;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #495057;
+            box-shadow: 0 0 0 3px rgba(73, 80, 87, 0.1);
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(73, 80, 87, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #495057;
+            border: 2px solid #e1e5e9;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+            border-color: #adb5bd;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .status-message {
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-size: 0.875rem;
+            color: #718096;
+            background: #f8f9fa;
+            border: 1px solid #e1e5e9;
+        }
+
+        .results-panel {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: none;
+            border: 1px solid #dee2e6;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .result-item {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e1e5e9;
+        }
+
+        .result-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 0.25rem;
+        }
+
+        .result-label {
+            font-size: 0.75rem;
+            color: #6c757d;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .risk-pill {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        .risk-green {
+            background: #28a745;
+        }
+
+        .risk-yellow {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .risk-red {
+            background: #dc3545;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1.5rem;
+            display: none;
+            border: 1px solid #f5c6cb;
+        }
+
+        .warnings {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 8px;
+            color: #856404;
+            font-size: 0.875rem;
+        }
+
+        @media (max-width: 768px) {
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-toggle" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>Smart Systems</h1>
+                <p>Unified Dashboard</p>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="week1.html" class="nav-link" id="nav-week1">
+                        <i class="fas fa-route nav-icon"></i>
+                        <span class="nav-text">OSRM Routing</span>
+                        <div class="service-status status-offline" id="status-week1"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week2.html" class="nav-link" id="nav-week2">
+                        <i class="fas fa-car nav-icon"></i>
+                        <span class="nav-text">Driver Analytics</span>
+                        <div class="service-status status-offline" id="status-week2"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week3.html" class="nav-link" id="nav-week3">
+                        <i class="fas fa-water nav-icon"></i>
+                        <span class="nav-text">Flood Route Optimizer</span>
+                        <div class="service-status status-offline" id="status-week3"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week4.html" class="nav-link" id="nav-week4">
+                        <i class="fas fa-warehouse nav-icon"></i>
+                        <span class="nav-text">Warehouse Dashboard</span>
+                        <div class="service-status status-offline" id="status-week4"></div>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="module-content">
+                <div class="module-header">
+                    <i class="fas fa-water module-icon"></i>
+                    <h1>Flood Route Optimizer</h1>
+                </div>
+                
+                <p style="color: #718096; margin-bottom: 2rem;">
+                    Smart routing system for Bataan, Philippines that helps drivers avoid flood-prone areas 
+                    while maintaining efficient path finding.
+                </p>
+
+                <!-- Controls Panel -->
+                <div class="controls-panel">
+                    <div class="status-message">
+                        <i class="fas fa-info-circle"></i> Click on the map to set start and end points, or input coordinates manually.
+                    </div>
+
+                    <div class="input-group">
+                        <label><i class="fas fa-map-marker-alt"></i> Start Point (lat, lng)</label>
+                        <div class="input-row">
+                            <input id="startLat" class="input-field" placeholder="14.4326" />
+                            <input id="startLng" class="input-field" placeholder="120.4859" />
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label><i class="fas fa-flag-checkered"></i> End Point (lat, lng)</label>
+                        <div class="input-row">
+                            <input id="endLat" class="input-field" placeholder="14.6761" />
+                            <input id="endLng" class="input-field" placeholder="120.5383" />
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <button id="optBtn" class="btn btn-primary">
+                            <i class="fas fa-route"></i> Optimize Route
+                        </button>
+                        <button id="swapBtn" class="btn btn-secondary">
+                            <i class="fas fa-exchange-alt"></i> Swap
+                        </button>
+                        <button id="resetBtn" class="btn btn-danger">
+                            <i class="fas fa-undo"></i> Reset
+                        </button>
+                    </div>
+
+                    <!-- Results Panel -->
+                    <div class="results-panel" id="results">
+                        <h3 style="margin-bottom: 1rem; color: #1976d2;">
+                            <i class="fas fa-chart-line"></i> Route Results
+                        </h3>
+                        <div class="results-grid">
+                            <div class="result-item">
+                                <div class="result-value" id="dist">-</div>
+                                <div class="result-label">Distance (km)</div>
+                            </div>
+                            <div class="result-item">
+                                <div class="result-value" id="eta">-</div>
+                                <div class="result-label">ETA (min)</div>
+                            </div>
+                            <div class="result-item">
+                                <div class="result-value" id="ints">-</div>
+                                <div class="result-label">Flood Intersections</div>
+                            </div>
+                            <div class="result-item">
+                                <div class="result-value" id="risk">-</div>
+                                <div class="result-label">Risk Score</div>
+                                <span id="riskPill" class="risk-pill"></span>
+                            </div>
+                        </div>
+                        <div id="warnings" class="warnings" style="display: none;"></div>
+                    </div>
+
+                    <!-- Error Message -->
+                    <div class="error-message" id="err"></div>
+                </div>
+
+                <!-- Map Container -->
+                <div class="map-container">
+                    <div id="map"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="shared/nav.js"></script>
+    <script>
+        // Flood Route Optimizer specific JavaScript
+        const API_BASE = 'http://localhost:8003';
+
+        // Initialize map
+        const map = L.map('map', {
+            maxBounds: L.latLngBounds([14.3, 120.3], [14.8, 120.7]),
+            maxBoundsViscosity: 0.8
+        }).setView([14.55, 120.5], 10);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        // Map layers
+        const floodStyle = { color: 'red', weight: 1, fillOpacity: 0.25 };
+        let floodLayer = null;
+        let routeLayer = null;
+        let startMarker = null;
+        let endMarker = null;
+
+        // DOM elements
+        const startLat = document.getElementById('startLat');
+        const startLng = document.getElementById('startLng');
+        const endLat = document.getElementById('endLat');
+        const endLng = document.getElementById('endLng');
+        const optBtn = document.getElementById('optBtn');
+        const swapBtn = document.getElementById('swapBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const resultsEl = document.getElementById('results');
+        const errEl = document.getElementById('err');
+        const distEl = document.getElementById('dist');
+        const etaEl = document.getElementById('eta');
+        const intsEl = document.getElementById('ints');
+        const riskEl = document.getElementById('risk');
+        const riskPill = document.getElementById('riskPill');
+        const warningsEl = document.getElementById('warnings');
+
+        // Load flood zones
+        async function loadFloodZones() {
+            try {
+                const response = await fetch(`${API_BASE}/flood-zones`);
+                const floodData = await response.json();
+                
+                if (floodLayer) {
+                    map.removeLayer(floodLayer);
+                }
+                
+                floodLayer = L.geoJSON(floodData, {
+                    style: floodStyle
+                }).addTo(map);
+            } catch (error) {
+                console.error('Failed to load flood zones:', error);
+            }
+        }
+
+        // Map click handler
+        map.on('click', function(e) {
+            const lat = e.latlng.lat;
+            const lng = e.latlng.lng;
+            
+            if (!startMarker) {
+                // Set start point
+                startMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                startLat.value = lat.toFixed(4);
+                startLng.value = lng.toFixed(4);
+                
+                startMarker.on('dragend', function(e) {
+                    const newLat = e.target.getLatLng().lat;
+                    const newLng = e.target.getLatLng().lng;
+                    startLat.value = newLat.toFixed(4);
+                    startLng.value = newLng.toFixed(4);
+                });
+            } else if (!endMarker) {
+                // Set end point
+                endMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                endLat.value = lat.toFixed(4);
+                endLng.value = lng.toFixed(4);
+                
+                endMarker.on('dragend', function(e) {
+                    const newLat = e.target.getLatLng().lat;
+                    const newLng = e.target.getLatLng().lng;
+                    endLat.value = newLat.toFixed(4);
+                    endLng.value = newLng.toFixed(4);
+                });
+            }
+        });
+
+        // Optimize route
+        async function optimizeRoute() {
+            const start = {
+                lat: parseFloat(startLat.value),
+                lng: parseFloat(startLng.value)
+            };
+            const end = {
+                lat: parseFloat(endLat.value),
+                lng: parseFloat(endLng.value)
+            };
+
+            if (!start.lat || !start.lng || !end.lat || !end.lng) {
+                showError('Please set both start and end points');
+                return;
+            }
+
+            optBtn.disabled = true;
+            optBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Optimizing...';
+
+            try {
+                const response = await fetch(`${API_BASE}/optimize-route`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ start, end })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Route optimization failed');
+                }
+
+                const result = await response.json();
+                displayResults(result);
+                drawRoute(result.geometry);
+                hideError();
+            } catch (error) {
+                showError('Failed to optimize route: ' + error.message);
+            } finally {
+                optBtn.disabled = false;
+                optBtn.innerHTML = '<i class="fas fa-route"></i> Optimize Route';
+            }
+        }
+
+        // Display results
+        function displayResults(result) {
+            distEl.textContent = result.distance_km.toFixed(2);
+            etaEl.textContent = result.estimated_time_minutes;
+            intsEl.textContent = result.flood_intersections;
+            riskEl.textContent = result.risk_score.toFixed(2);
+
+            // Set risk pill color
+            riskPill.className = 'risk-pill';
+            if (result.risk_score <= 3) {
+                riskPill.classList.add('risk-green');
+                riskPill.textContent = 'Low';
+            } else if (result.risk_score <= 6) {
+                riskPill.classList.add('risk-yellow');
+                riskPill.textContent = 'Medium';
+            } else {
+                riskPill.classList.add('risk-red');
+                riskPill.textContent = 'High';
+            }
+
+            // Show warnings
+            if (result.warnings && result.warnings.length > 0) {
+                warningsEl.innerHTML = '<strong>Warnings:</strong><br>' + result.warnings.join('<br>');
+                warningsEl.style.display = 'block';
+            } else {
+                warningsEl.style.display = 'none';
+            }
+
+            resultsEl.style.display = 'block';
+        }
+
+        // Draw route on map
+        function drawRoute(geometry) {
+            if (routeLayer) {
+                map.removeLayer(routeLayer);
+            }
+
+            routeLayer = L.geoJSON(geometry, {
+                style: { color: '#495057', weight: 4 }
+            }).addTo(map);
+
+            map.fitBounds(routeLayer.getBounds());
+        }
+
+        // Swap start and end points
+        function swapPoints() {
+            const tempLat = startLat.value;
+            const tempLng = startLng.value;
+            
+            startLat.value = endLat.value;
+            startLng.value = endLng.value;
+            endLat.value = tempLat;
+            endLng.value = tempLng;
+
+            if (startMarker && endMarker) {
+                const startPos = startMarker.getLatLng();
+                const endPos = endMarker.getLatLng();
+                
+                startMarker.setLatLng(endPos);
+                endMarker.setLatLng(startPos);
+            }
+        }
+
+        // Reset everything
+        function reset() {
+            if (startMarker) {
+                map.removeLayer(startMarker);
+                startMarker = null;
+            }
+            if (endMarker) {
+                map.removeLayer(endMarker);
+                endMarker = null;
+            }
+            if (routeLayer) {
+                map.removeLayer(routeLayer);
+                routeLayer = null;
+            }
+
+            startLat.value = '';
+            startLng.value = '';
+            endLat.value = '';
+            endLng.value = '';
+            resultsEl.style.display = 'none';
+            hideError();
+        }
+
+        // Show error
+        function showError(message) {
+            errEl.textContent = message;
+            errEl.style.display = 'block';
+        }
+
+        // Hide error
+        function hideError() {
+            errEl.style.display = 'none';
+        }
+
+        // Event listeners
+        optBtn.addEventListener('click', optimizeRoute);
+        swapBtn.addEventListener('click', swapPoints);
+        resetBtn.addEventListener('click', reset);
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadFloodZones();
+        });
+    </script>
+</body>
+</html>

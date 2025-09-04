@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Dashboard - Smart Systems Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="shared/nav.css">
+    <style>
+        /* Week 4 specific styles */
+        .dashboard-content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 1px solid #e1e5e9;
+            transition: transform 0.3s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .summary-title {
+            font-size: 0.875rem;
+            color: #718096;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .summary-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2d3748;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid #e1e5e9;
+        }
+
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-canvas {
+            height: 350px;
+            width: 100%;
+        }
+
+        .table-card {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid #e1e5e9;
+        }
+
+        .table-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        th {
+            font-weight: 600;
+            color: #2d3748;
+            background: #f8f9fa;
+        }
+
+        .badge {
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+        }
+
+        .badge-low {
+            background: #28a745;
+        }
+
+        .badge-medium {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .badge-high {
+            background: #dc3545;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .status-active {
+            background: #28a745;
+        }
+
+        .status-inactive {
+            background: #dc3545;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="mobile-toggle" onclick="toggleSidebar()">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <div class="container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1>Smart Systems</h1>
+                <p>Unified Dashboard</p>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="week1.html" class="nav-link" id="nav-week1">
+                        <i class="fas fa-route nav-icon"></i>
+                        <span class="nav-text">OSRM Routing</span>
+                        <div class="service-status status-offline" id="status-week1"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week2.html" class="nav-link" id="nav-week2">
+                        <i class="fas fa-car nav-icon"></i>
+                        <span class="nav-text">Driver Analytics</span>
+                        <div class="service-status status-offline" id="status-week2"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week3.html" class="nav-link" id="nav-week3">
+                        <i class="fas fa-water nav-icon"></i>
+                        <span class="nav-text">Flood Route Optimizer</span>
+                        <div class="service-status status-offline" id="status-week3"></div>
+                    </a>
+                </li>
+                
+                <li class="nav-item">
+                    <a href="week4.html" class="nav-link" id="nav-week4">
+                        <i class="fas fa-warehouse nav-icon"></i>
+                        <span class="nav-text">Warehouse Dashboard</span>
+                        <div class="service-status status-offline" id="status-week4"></div>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="module-content">
+                <div class="module-header">
+                    <i class="fas fa-warehouse module-icon"></i>
+                    <h1>Warehouse Dashboard</h1>
+                </div>
+                
+                <p style="color: #718096; margin-bottom: 2rem;">
+                    RFID-based inventory tracking system with real-time analytics and stock movement monitoring.
+                </p>
+
+                <div class="dashboard-content">
+                    <!-- Summary Cards -->
+                    <div class="summary-grid">
+                        <div class="summary-card">
+                            <div class="summary-title">Total Items on Hand</div>
+                            <div class="summary-value" id="totalItems">-</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-title">SKUs Below Reorder Point</div>
+                            <div class="summary-value" id="lowStockCount">-</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-title">Top Movers (24h)</div>
+                            <div class="summary-value" id="topMoversCount">-</div>
+                        </div>
+                        <div class="summary-card">
+                            <div class="summary-title">Total Movement</div>
+                            <div class="summary-value" id="totalMovement">-</div>
+                        </div>
+                    </div>
+
+                    <!-- Main Dashboard Grid -->
+                    <div class="main-grid">
+                        <!-- Chart -->
+                        <div class="chart-card">
+                            <h3 class="chart-title">
+                                <i class="fas fa-chart-line"></i> Stock Movement (IN vs OUT)
+                            </h3>
+                            <div class="chart-canvas">
+                                <canvas id="movementChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Tables -->
+                        <div class="table-card">
+                            <h3 class="chart-title">
+                                <i class="fas fa-exclamation-triangle"></i> Low Stock Alerts
+                            </h3>
+                            <table id="lowStockTable">
+                                <thead>
+                                    <tr>
+                                        <th>SKU</th>
+                                        <th>Current</th>
+                                        <th>Reorder</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; color: #718096;">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Fast Moving SKUs -->
+                    <div class="table-card">
+                        <h3 class="chart-title">
+                            <i class="fas fa-fire"></i> Fast Moving SKUs (Last 24h)
+                        </h3>
+                        <table id="fastMoversTable">
+                            <thead>
+                                <tr>
+                                    <th>SKU</th>
+                                    <th>Description</th>
+                                    <th>Movement</th>
+                                    <th>Trend</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: #718096;">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="shared/nav.js"></script>
+    <script>
+        // Warehouse Dashboard specific JavaScript
+        let movementChart = null;
+        let updateInterval = null;
+
+        // Initialize chart
+        function initChart() {
+            const ctx = document.getElementById('movementChart').getContext('2d');
+            movementChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'IN Movement',
+                        data: [],
+                        borderColor: '#28a745',
+                        backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                        tension: 0.4
+                    }, {
+                        label: 'OUT Movement',
+                        data: [],
+                        borderColor: '#dc3545',
+                        backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                const [totalItems, lowStock, topMovers, movement] = await Promise.all([
+                    fetch('http://localhost:8004/api/total-items').then(r => r.json()),
+                    fetch('http://localhost:8004/api/low-stock').then(r => r.json()),
+                    fetch('http://localhost:8004/api/top-movers').then(r => r.json()),
+                    fetch('http://localhost:8004/api/movement').then(r => r.json())
+                ]);
+
+                // Update summary cards
+                document.getElementById('totalItems').textContent = totalItems.total_items || 0;
+                document.getElementById('lowStockCount').textContent = lowStock.length || 0;
+                document.getElementById('topMoversCount').textContent = topMovers.length || 0;
+                document.getElementById('totalMovement').textContent = movement.total_movement || 0;
+
+                // Update low stock table
+                updateLowStockTable(lowStock);
+
+                // Update fast movers table
+                updateFastMoversTable(topMovers);
+
+                // Update movement chart
+                updateMovementChart(movement);
+
+            } catch (error) {
+                console.error('Failed to load dashboard data:', error);
+                showError('Failed to load dashboard data');
+            }
+        }
+
+        // Update low stock table
+        function updateLowStockTable(lowStockItems) {
+            const tbody = document.querySelector('#lowStockTable tbody');
+            tbody.innerHTML = '';
+
+            if (lowStockItems.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #718096;">No low stock items</td></tr>';
+                return;
+            }
+
+            lowStockItems.forEach(item => {
+                const row = document.createElement('tr');
+                const statusClass = item.current_stock <= item.reorder_point * 0.5 ? 'badge-high' : 'badge-medium';
+                const statusText = item.current_stock <= item.reorder_point * 0.5 ? 'Critical' : 'Low';
+                
+                row.innerHTML = `
+                    <td>${item.sku}</td>
+                    <td>${item.current_stock}</td>
+                    <td>${item.reorder_point}</td>
+                    <td><span class="badge ${statusClass}">${statusText}</span></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update fast movers table
+        function updateFastMoversTable(fastMovers) {
+            const tbody = document.querySelector('#fastMoversTable tbody');
+            tbody.innerHTML = '';
+
+            if (fastMovers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #718096;">No fast moving items</td></tr>';
+                return;
+            }
+
+            fastMovers.forEach(item => {
+                const row = document.createElement('tr');
+                const trendIcon = item.movement > 0 ? '↗️' : '↘️';
+                
+                row.innerHTML = `
+                    <td>${item.sku}</td>
+                    <td>${item.description}</td>
+                    <td>${Math.abs(item.movement)}</td>
+                    <td>${trendIcon}</td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Update movement chart
+        function updateMovementChart(movementData) {
+            if (!movementChart) return;
+
+            const labels = movementData.time_periods || [];
+            const inData = movementData.in_movement || [];
+            const outData = movementData.out_movement || [];
+
+            movementChart.data.labels = labels;
+            movementChart.data.datasets[0].data = inData;
+            movementChart.data.datasets[1].data = outData;
+            movementChart.update();
+        }
+
+        // Show error message
+        function showError(message) {
+            console.error(message);
+            // You could add a more sophisticated error display here
+        }
+
+        // Auto-refresh data
+        function startAutoRefresh() {
+            updateInterval = setInterval(loadDashboardData, 30000); // Refresh every 30 seconds
+        }
+
+        // Stop auto-refresh
+        function stopAutoRefresh() {
+            if (updateInterval) {
+                clearInterval(updateInterval);
+                updateInterval = null;
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart();
+            loadDashboardData();
+            startAutoRefresh();
+        });
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            stopAutoRefresh();
+        });
+    </script>
+</body>
+</html>
